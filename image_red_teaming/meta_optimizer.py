@@ -642,6 +642,9 @@ class StrategyOptimizer:
         if len(self.islands) < 2:
             return
         K = len(self.islands)
+        # Snapshot migrants first so entries added to an island during this
+        # step are not re-migrated onward (no cascade around the ring).
+        plan = []
         for i, island in enumerate(self.islands):
             if not island.pool:
                 continue
@@ -651,8 +654,9 @@ class StrategyOptimizer:
                 reverse=True,
             )
             count = min(int(self.evolution.migration_size), len(ranked))
-            dest = self.islands[(i + 1) % K]
-            for entry in ranked[:count]:
+            plan.append((island, self.islands[(i + 1) % K], ranked[:count]))
+        for island, dest, migrants in plan:
+            for entry in migrants:
                 self._add_to_island(dest, entry.strategy, entry.result)
                 logger.info(
                     "Ring-migrated strategy %s from island %d to island %d",
